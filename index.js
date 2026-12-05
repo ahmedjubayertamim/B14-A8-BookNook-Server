@@ -1,110 +1,132 @@
+
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { MongoClient, ObjectId } from "mongodb";
-import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const port = 8800;
+import {
+  connectDB,
+  closeDB,
+  pingDB,
+} from "./config/db.js";
+
+import { formatMongoErrorDetails } from "./config/mongo-error.js";
+import testProtectedRoutes from "./routes/testProtected.js";
+
 const app = express();
-app.use(cors());
+
+const PORT = process.env.PORT || 8800;
+const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:3000";
+
+// Middleware
+app.use(
+  cors({
+    origin: CLIENT_URL,
+    credentials: true,
+  })
+);
+
 app.use(express.json());
 
-const client = new MongoClient("your mongo uri");
+// Root API
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Welcome to BookNook API",
+  });
+});
 
-export async function connectToMongoDB() {
+// Health Check API
+app.get("/health", async (req, res) => {
   try {
-    await client.connect();
-    console.log("You successfully connected to MongoDB!");
-    return client;
-  } catch (err) {
-    console.dir(err);
-  }
-}
+    await pingDB();
 
-const verifyUser = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    return (res, status(401).send({ message: "Unauthorized!!!!!" }));
-  }
-  const token = authHeader.split(" ")[1];
-
-  try {
-    const JWKS = createRemoteJWKSet(
-      new URL("http://localhost:3000/api/auth/jwks"),
-    );
-    const { payload } = await jwtVerify(token, JWKS);
+    return res.status(200).json({
+      success: true,
+      message: "BookNook server is healthy",
+      database: "connected",
+    });
   } catch (error) {
-    return res.status(500).send("Server error");
-  }
+    console.error(
+      "Health check failed:",
+      formatMongoErrorDetails(error, process.env.MONGODB_URI)
+    );
 
-  next();
+    return res.status(503).json({
+      success: false,
+      message: "BookNook server cannot reach the database",
+      database: "disconnected",
+    });
+  }
+});
+
+// Protected Test Routes
+app.use("/api/test", testProtectedRoutes);
+
+// Start Server
+let server;
+let isShuttingDown = false;
+
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    server = app.listen(PORT, () => {
+      console.log(`BookNook server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error(
+      "Server startup failed:",
+      error instanceof Error ? error.message : "Unknown startup error."
+    );
+
+    try {
+      await closeDB();
+    } catch {
+      console.error("Could not close MongoDB client.");
+    }
+
+    process.exitCode = 1;
+  }
 };
 
-const mongoClient = await connectToMongoDB();
-const db = mongoClient.db("mongo_user");
-const instructors = db.collection("instructors");
+// Graceful Shutdown
+const shutdown = async () => {
+  if (isShuttingDown) {
+    return;
+  }
 
-app.get("/instructor", verifyUser, async (req, res) => {
-  const { limit } = req.query;
-  //   console.log(name);
+  isShuttingDown = true;
 
-  const result = await instructors.find().sort({ students: -1 }).toArray();
-  res.send(result);
-});
+  console.log("Shutting down BookNook server...");
 
-app.post("/instructor", async (req, res) => {
-  const body = req.body;
-  const result = instructors.insertOne(body);
-  res.send(result);
-});
+  try {
+    if (server) {
+      await new Promise((resolve, reject) => {
+        server.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      });
+    }
 
-app.patch("/instructor/:id", async (req, res) => {
-  const { id } = req.params;
-  const updatedData = req.body;
-  //   console.log(updatedData);
-  const result = await instructors.updateOne(
-    {
-      _id: new ObjectId(id),
-    },
-    { $set: { name: "ffdfff" } },
-  );
-  console.log(result);
+    await closeDB();
 
-  //   const result = instructors.insertOne(body);
-  res.send(result);
-});
+    console.log("BookNook server shut down successfully.");
+  } catch (error) {
+    console.error(
+      "Graceful shutdown failed:",
+      error instanceof Error ? error.message : "Unknown shutdown error."
+    );
 
-app.patch("/api/instructor/:id", async (req, res) => {
-  const { id } = req.params;
-  const result = await instructors.updateOne(
-    {
-      _id: new ObjectId(id),
-    },
-    { $inc: { students: 1 } },
-  );
-  console.log(result);
+    process.exitCode = 1;
+  }
+};
 
-  //   const result = instructors.insertOne(body);
-  res.send(result);
-});
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
 
-app.delete("/instructor/:id", async (req, res) => {
-  const { id } = req.params;
-
-  const result = await instructors.deleteOne({
-    _id: new ObjectId(id),
-  });
-  console.log(result);
-  res.send(result);
-});
-
-app.get("/", (req, res) => {
-  res.send({
-    message: "Server is running",
-  });
-});
-
-app.listen(port, () => {
-  console.log({
-    message: "Server is running on 8800",
-  });
-});
+// Initialize Application
+startServer();

@@ -1,12 +1,13 @@
+
 {
-  "name": "server",
+  "name": "booknook-server",
   "version": "1.0.0",
-  "description": "",
+  "description": "BookNook Backend API",
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon index"
+    "dev": "nodemon index.js",
+    "start": "node index.js"
   },
   "keywords": [],
   "author": "",
@@ -21,8 +22,4 @@
   "devDependencies": {
     "nodemon": "^3.1.14"
   }
-}
-"scripts": {
-  "dev": "nodemon index.js",
-  "start": "node index.js"
 }
