@@ -10,7 +10,9 @@ import {
 } from "./config/db.js";
 
 import { formatMongoErrorDetails } from "./config/mongo-error.js";
+
 import testProtectedRoutes from "./routes/testProtected.js";
+import bookRoutes from "./routes/bookRoutes.js";
 
 const app = express();
 
@@ -59,8 +61,9 @@ app.get("/health", async (req, res) => {
   }
 });
 
-// Protected Test Routes
+// API Routes
 app.use("/api/test", testProtectedRoutes);
+app.use("/api/books", bookRoutes);
 
 // Start Server
 let server;
@@ -91,9 +94,7 @@ const startServer = async () => {
 
 // Graceful Shutdown
 const shutdown = async () => {
-  if (isShuttingDown) {
-    return;
-  }
+  if (isShuttingDown) return;
 
   isShuttingDown = true;
 
@@ -103,11 +104,8 @@ const shutdown = async () => {
     if (server) {
       await new Promise((resolve, reject) => {
         server.close((error) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
+          if (error) reject(error);
+          else resolve();
         });
       });
     }
