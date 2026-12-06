@@ -38,30 +38,32 @@ export const verifyToken = async (req, res, next) => {
       audience,
     });
 
-    if (!payload.sub) {
+    if (!payload.sub || !payload.role) {
       return res.status(401).json({
         success: false,
         message: "Invalid token payload.",
       });
     }
 
+    if (!["admin", "user"].includes(payload.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid user role.",
+      });
+    }
+
     req.user = {
       id: payload.sub,
       email: payload.email,
+      role: payload.role,
     };
 
     next();
   } catch (error) {
-    if (
-      error.code === "ERR_JWKS_TIMEOUT" ||
-      error.code === "ERR_JWKS_INVALID" ||
-      error.code === "ERR_JWKS_NO_MATCHING_KEY" ||
-      error.code === "ERR_JWS_INVALID"
-    ) {
-      console.error("JWT verification failed:", error.code);
-    } else {
-      console.error("Authentication verification error:", error.message);
-    }
+    console.error(
+      "Authentication verification failed:",
+      error.code || error.message
+    );
 
     return res.status(401).json({
       success: false,
