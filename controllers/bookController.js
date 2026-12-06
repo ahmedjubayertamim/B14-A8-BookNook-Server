@@ -242,6 +242,17 @@ export const editBook = async (req, res) => {
       });
     }
 
+    // Check ownership: Only owner or admin can edit
+    if (
+      existingBook.createdBy !== req.user.id &&
+      req.user.role !== "admin"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not allowed to edit this book.",
+      });
+    }
+
     const data = sanitizeBookData(req.body);
 
     if (Object.keys(data).length === 0) {
@@ -261,7 +272,8 @@ export const editBook = async (req, res) => {
     }
 
     const totalCopies = data.totalCopies ?? existingBook.totalCopies;
-    const availableCopies = data.availableCopies ?? existingBook.availableCopies;
+    const availableCopies =
+      data.availableCopies ?? existingBook.availableCopies;
 
     if (
       availableCopies > totalCopies ||
@@ -302,6 +314,26 @@ export const removeBook = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid book ID.",
+      });
+    }
+
+    const existingBook = await findBookById(id);
+
+    if (!existingBook) {
+      return res.status(404).json({
+        success: false,
+        message: "Book not found.",
+      });
+    }
+
+    // Check ownership: Only owner or admin can delete
+    if (
+      existingBook.createdBy !== req.user.id &&
+      req.user.role !== "admin"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not allowed to delete this book.",
       });
     }
 
