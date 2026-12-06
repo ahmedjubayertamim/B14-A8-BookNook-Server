@@ -1,4 +1,4 @@
-
+import uploadRoutes from "./routes/uploadRoutes.js";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -64,6 +64,7 @@ app.get("/health", async (req, res) => {
 // API Routes
 app.use("/api/test", testProtectedRoutes);
 app.use("/api/books", bookRoutes);
+app.use("/api/upload", uploadRoutes);
 
 // Start Server
 let server;
