@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import {
   findAllBooks,
   findBookById,
+  findBooksByUser,
   createBook,
   updateBook,
   deleteBook,
@@ -21,6 +22,7 @@ const allowedFields = [
   "availableCopies",
 ];
 
+// VALIDATE BOOK DATA
 const validateBook = (data, isUpdate = false) => {
   const errors = {};
 
@@ -49,7 +51,10 @@ const validateBook = (data, isUpdate = false) => {
   }
 
   if (data.availableCopies !== undefined) {
-    if (!Number.isInteger(data.availableCopies) || data.availableCopies < 0) {
+    if (
+      !Number.isInteger(data.availableCopies) ||
+      data.availableCopies < 0
+    ) {
       errors.availableCopies = "Available copies cannot be negative.";
     }
   }
@@ -70,6 +75,7 @@ const validateBook = (data, isUpdate = false) => {
   return errors;
 };
 
+// SANITIZE BOOK DATA
 const sanitizeBookData = (data) => {
   const result = {};
 
@@ -88,7 +94,10 @@ const sanitizeBookData = (data) => {
 // GET ALL BOOKS
 export const getBooks = async (req, res) => {
   try {
-    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const page = Math.max(
+      1,
+      Number.parseInt(req.query.page, 10) || 1
+    );
 
     const limit = Math.min(
       50,
@@ -133,6 +142,39 @@ export const getBooks = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve books.",
+    });
+  }
+};
+
+// GET BOOKS CREATED BY LOGGED-IN USER
+export const getMyBooks = async (req, res) => {
+  try {
+    const page = Math.max(
+      1,
+      Number.parseInt(req.query.page, 10) || 1
+    );
+
+    const limit = Math.min(
+      50,
+      Math.max(1, Number.parseInt(req.query.limit, 10) || 10)
+    );
+
+    const result = await findBooksByUser(req.user.id, {
+      page,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Your books retrieved successfully.",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get my books error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve your books.",
     });
   }
 };
@@ -242,7 +284,7 @@ export const editBook = async (req, res) => {
       });
     }
 
-    // Check ownership: Only owner or admin can edit
+    // Only owner or admin can edit
     if (
       existingBook.createdBy !== req.user.id &&
       req.user.role !== "admin"
@@ -272,6 +314,7 @@ export const editBook = async (req, res) => {
     }
 
     const totalCopies = data.totalCopies ?? existingBook.totalCopies;
+
     const availableCopies =
       data.availableCopies ?? existingBook.availableCopies;
 
@@ -326,7 +369,7 @@ export const removeBook = async (req, res) => {
       });
     }
 
-    // Check ownership: Only owner or admin can delete
+    // Only owner or admin can delete
     if (
       existingBook.createdBy !== req.user.id &&
       req.user.role !== "admin"

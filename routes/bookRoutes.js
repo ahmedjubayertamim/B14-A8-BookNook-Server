@@ -2,10 +2,10 @@
 import express from "express";
 
 import { verifyToken } from "../middleware/verifyToken.js";
-import { requireAdmin } from "../middleware/requireAdmin.js";
 
 import {
   getBooks,
+  getMyBooks,
   getBookById,
   addBook,
   editBook,
@@ -16,11 +16,16 @@ const router = express.Router();
 
 // Public routes
 router.get("/", getBooks);
-router.get("/:id", getBookById);
 
-// Admin-only routes
-router.post("/", verifyToken, requireAdmin, addBook);
-router.patch("/:id", verifyToken, requireAdmin, editBook);
-router.delete("/:id", verifyToken, requireAdmin, removeBook);
+// Authenticated routes
+// Keep this route before /:id
+router.get("/my-books", verifyToken, getMyBooks);
+
+router.post("/", verifyToken, addBook);
+router.patch("/:id", verifyToken, editBook);
+router.delete("/:id", verifyToken, removeBook);
+
+// Get single book
+router.get("/:id", getBookById);
 
 export default router;
