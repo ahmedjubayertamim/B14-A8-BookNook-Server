@@ -55,6 +55,7 @@ export const verifyToken = async (req, res, next) => {
     req.user = {
       id: payload.sub,
       email: payload.email,
+      name: payload.name,
       role: payload.role,
     };
 

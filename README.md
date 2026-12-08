@@ -21,7 +21,7 @@ The API listens on port `8800` by default. Check `GET /health` to verify the API
 - `/api/books` — browse, create, update, and delete books.
 - `/api/books/my-books` — list books created by the authenticated user.
 - `/api/upload/image` — authenticated cover-image upload to ImgBB.
-- `/api/borrows` — borrow, list, and return books.
+- `/api/borrows` — borrow, list, and return books; borrowing requires a return date within 30 days.
 - `/api/borrows/admin` — admin-only borrow management.
 
 Protected routes require a Better Auth JWT in the `Authorization: Bearer <token>` header. Book ownership and admin role checks are enforced by the API.

@@ -9,6 +9,7 @@ import {
   updateBook,
   deleteBook,
 } from "../models/bookModel.js";
+import { getBorrowsCollection } from "../models/borrowModel.js";
 
 const allowedFields = [
   "title",
@@ -242,6 +243,8 @@ export const addBook = async (req, res) => {
       totalCopies,
       availableCopies,
       createdBy: req.user.id,
+      createdByName: req.user.name || "",
+      createdByEmail: req.user.email || "",
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -317,14 +320,20 @@ export const editBook = async (req, res) => {
 
     const availableCopies =
       data.availableCopies ?? existingBook.availableCopies;
+    const activeBorrows = await getBorrowsCollection().countDocuments({
+      bookId: id,
+      status: "borrowed",
+    });
 
     if (
       availableCopies > totalCopies ||
-      availableCopies < 0
+      availableCopies < 0 ||
+      totalCopies < availableCopies + activeBorrows
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid available copies value.",
+        message:
+          "Total copies must cover all available copies and active borrowings.",
       });
     }
 
@@ -377,6 +386,18 @@ export const removeBook = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "You are not allowed to delete this book.",
+      });
+    }
+
+    const activeBorrows = await getBorrowsCollection().countDocuments({
+      bookId: id,
+      status: "borrowed",
+    });
+
+    if (activeBorrows > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "This book cannot be deleted while it is borrowed.",
       });
     }
 

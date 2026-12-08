@@ -11,13 +11,29 @@ const PAGE_LIMIT = 10;
 
 // BORROW BOOK
 export const borrowBook = async (req, res) => {
-  const { bookId } = req.body;
+  const { bookId, returnDate: requestedReturnDate } = req.body;
   const userId = req.user.id;
 
   if (!ObjectId.isValid(bookId)) {
     return res.status(400).json({
       success: false,
       message: "Invalid book ID.",
+    });
+  }
+
+  const returnDate = new Date(requestedReturnDate);
+  const maxReturnDate = new Date();
+  maxReturnDate.setDate(maxReturnDate.getDate() + 30);
+
+  if (
+    !requestedReturnDate ||
+    Number.isNaN(returnDate.getTime()) ||
+    returnDate <= new Date() ||
+    returnDate > maxReturnDate
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Choose a return date within the next 30 days.",
     });
   }
 
@@ -66,8 +82,11 @@ export const borrowBook = async (req, res) => {
         userId,
         bookId,
         bookTitle: book.title,
+        bookImage: book.coverImage || "",
+        userEmail: req.user.email || "",
         status: "borrowed",
         borrowedAt: new Date(),
+        returnDate,
         returnedAt: null,
       };
 
@@ -184,6 +203,7 @@ export const returnBook = async (req, res) => {
       const result = await books.updateOne(
         {
           _id: new ObjectId(borrow.bookId),
+          $expr: { $lt: ["$availableCopies", "$totalCopies"] },
         },
         {
           $inc: { availableCopies: 1 },
