@@ -1,4 +1,4 @@
-import uploadRoutes from "./routes/uploadRoutes.js";
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -13,6 +13,8 @@ import { formatMongoErrorDetails } from "./config/mongo-error.js";
 
 import testProtectedRoutes from "./routes/testProtected.js";
 import bookRoutes from "./routes/bookRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
+import borrowRoutes from "./routes/borrowRoutes.js";
 
 const app = express();
 
@@ -31,7 +33,7 @@ app.use(express.json());
 
 // Root API
 app.get("/", (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     message: "Welcome to BookNook API",
   });
@@ -65,6 +67,7 @@ app.get("/health", async (req, res) => {
 app.use("/api/test", testProtectedRoutes);
 app.use("/api/books", bookRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/borrows", borrowRoutes);
 
 // Start Server
 let server;
@@ -80,7 +83,9 @@ const startServer = async () => {
   } catch (error) {
     console.error(
       "Server startup failed:",
-      error instanceof Error ? error.message : "Unknown startup error."
+      error instanceof Error
+        ? error.message
+        : "Unknown startup error."
     );
 
     try {
@@ -117,7 +122,9 @@ const shutdown = async () => {
   } catch (error) {
     console.error(
       "Graceful shutdown failed:",
-      error instanceof Error ? error.message : "Unknown shutdown error."
+      error instanceof Error
+        ? error.message
+        : "Unknown shutdown error."
     );
 
     process.exitCode = 1;

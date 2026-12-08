@@ -38,6 +38,10 @@ export const findAllBooks = async (filter, options) => {
 
 // Find Book By ID
 export const findBookById = async (id) => {
+  if (!ObjectId.isValid(id)) {
+    return null;
+  }
+
   return getBooksCollection().findOne({
     _id: new ObjectId(id),
   });
@@ -54,6 +58,10 @@ export const createBook = async (bookData) => {
 
 // Update Book
 export const updateBook = async (id, updateData) => {
+  if (!ObjectId.isValid(id)) {
+    return null;
+  }
+
   return getBooksCollection().findOneAndUpdate(
     { _id: new ObjectId(id) },
     { $set: updateData },
@@ -63,11 +71,14 @@ export const updateBook = async (id, updateData) => {
 
 // Delete Book
 export const deleteBook = async (id) => {
+  if (!ObjectId.isValid(id)) {
+    return { deletedCount: 0 };
+  }
+
   return getBooksCollection().deleteOne({
     _id: new ObjectId(id),
   });
 };
-
 
 // Get Books Created By a Specific User
 export const findBooksByUser = async (userId, options) => {

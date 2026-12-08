@@ -230,7 +230,29 @@ export const getAllBorrows = async (req, res) => {
       )
     );
 
-    const result = await findAllBorrows({ page, limit });
+    const search = String(req.query.search || "").trim();
+    const status = String(req.query.status || "").trim();
+
+    if (search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Search query is too long.",
+      });
+    }
+
+    if (status && !["borrowed", "returned"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid borrowing status.",
+      });
+    }
+
+    const result = await findAllBorrows({
+      page,
+      limit,
+      search,
+      status,
+    });
 
     return res.status(200).json({
       success: true,
